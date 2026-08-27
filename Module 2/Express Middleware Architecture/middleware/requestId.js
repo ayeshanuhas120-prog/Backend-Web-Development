@@ -12,4 +12,5 @@ const { randomUUID } = require('crypto');
 
 module.exports = function requestId(req, res, next) {
   // TODO: implement the four steps described above.
+  console.log(req.id);
 };
