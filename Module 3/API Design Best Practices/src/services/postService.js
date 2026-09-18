@@ -1,12 +1,34 @@
 const store = require('../data/postStore');
 
+const DEFAULT_LIMIT = 5;
+const MAX_LIMIT = 10;
+
 function listPosts(query = {}) {
-  // intentionally poor design: no pagination, no metadata, no contract standardisation
-  return store.getAllPosts();
+  const allPosts = store.getAllPosts();
+
+  let limit = parseInt(query.limit, 10);
+
+  if (Number.isNaN(limit) || limit <= 0) {
+    limit = DEFAULT_LIMIT;
+  }
+
+  limit = Math.min(limit, MAX_LIMIT);
+
+  const total = allPosts.length;
+  const posts = allPosts.slice(0, limit);
+
+  return {
+    data: posts,
+    meta: {
+      total,
+      limit,
+      hasMore: total > limit
+    }
+  };
 }
 
 function getPost(id) {
-  return store.getPostById(id);
+  return store.getPostById(id) || null;
 }
 
 function createPost(body = {}) {
@@ -17,19 +39,13 @@ function createPost(body = {}) {
 }
 
 function likePost(id) {
-  const post = store.incrementLikes(id);
-  if (!post) {
-    const err = new Error('POSTS_TABLE missing row while incrementing likes');
-    err.statusCode = 500;
-    err.debug = 'FakeStack: at postService.js:19:11';
-    throw err;
-  }
-  return post;
+  return store.incrementLikes(id) || null;
 }
 
 function explode() {
-  const err = new Error('SQLITE_CONSTRAINT in posts table');
+  const err = new Error('Internal server error');
   err.statusCode = 500;
+  err.code = 'INTERNAL_ERROR';
   throw err;
 }
 
